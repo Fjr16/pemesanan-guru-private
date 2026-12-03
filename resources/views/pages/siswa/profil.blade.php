@@ -227,6 +227,86 @@
                     </div>
                 </form>
 
+                {{-- Data Sekolah --}}
+                <form method="POST" action="{{ route('siswa.profil.sekolah.update') }}" style="margin-top:14px;">
+                    @csrf
+                    @method('PUT')
+
+                    <div style="background:#fff;border:1px solid #e8eaf0;border-radius:12px;padding:20px 22px;">
+                        <div style="display:flex;align-items:center;gap:7px;margin-bottom:16px;">
+                            <i class="bi bi-building" style="font-size:14px;color:#1e2d6b;"></i>
+                            <span style="font-size:13px;font-weight:600;color:#1a1a2e;">Data Sekolah Sekarang</span>
+                        </div>
+
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                            <div style="grid-column:1/-1;">
+                                <label for="school_name" style="font-size:12px;font-weight:500;color:#4b5574;margin-bottom:4px;display:block;">Nama Sekolah</label>
+                                <input type="text" id="school_name" name="school_name"
+                                       value="{{ old('school_name', $student->school_name ?? '') }}"
+                                       style="width:100%;height:36px;padding:0 12px;border:1px solid {{ $errors->has('school_name') ? '#ef4444' : '#e8eaf0' }};border-radius:8px;font-size:13px;font-family:inherit;color:#1a1a2e;background:#fff;outline:none;">
+                                @error('school_name')
+                                    <div style="font-size:11px;color:#ef4444;margin-top:3px;">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div>
+                                <label for="school_class" style="font-size:12px;font-weight:500;color:#4b5574;margin-bottom:4px;display:block;">Tingkatan Sekolah</label>
+                                <select id="school_class" name="school_class"
+                                        style="width:100%;height:36px;padding:0 12px;border:1px solid {{ $errors->has('school_class') ? '#ef4444' : '#e8eaf0' }};border-radius:8px;font-size:13px;font-family:inherit;color:#1a1a2e;background:#fff;outline:none;">
+                                    <option value="">Pilih tingkatan</option>
+                                    @foreach($schoolClasses as $schoolClass)
+                                        <option value="{{ $schoolClass->value }}" {{ old('school_class', $student->school_class ?? '') === $schoolClass->value ? 'selected' : '' }}>
+                                            {{ $schoolClass->label }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('school_class')
+                                    <div style="font-size:11px;color:#ef4444;margin-top:3px;">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div>
+                                <label for="school_grade" style="font-size:12px;font-weight:500;color:#4b5574;margin-bottom:4px;display:block;">Kelas</label>
+                                <select id="school_grade" name="school_grade"
+                                        style="width:100%;height:36px;padding:0 12px;border:1px solid {{ $errors->has('school_grade') ? '#ef4444' : '#e8eaf0' }};border-radius:8px;font-size:13px;font-family:inherit;color:#1a1a2e;background:#fff;outline:none;">
+                                    <option value="">Pilih kelas</option>
+                                    @foreach($schoolGrades as $grade)
+                                        <option value="{{ $grade->value }}" {{ old('school_grade', $student->school_grade ?? '') === $grade->value ? 'selected' : '' }}>
+                                            {{ $grade->label }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('school_grade')
+                                    <div style="font-size:11px;color:#ef4444;margin-top:3px;">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div style="grid-column:1/-1;">
+                                <label for="kurikulum" style="font-size:12px;font-weight:500;color:#4b5574;margin-bottom:4px;display:block;">Kurikulum</label>
+                                <select id="kurikulum" name="kurikulum"
+                                        style="width:100%;height:36px;padding:0 12px;border:1px solid {{ $errors->has('kurikulum') ? '#ef4444' : '#e8eaf0' }};border-radius:8px;font-size:13px;font-family:inherit;color:#1a1a2e;background:#fff;outline:none;">
+                                    <option value="">Pilih kurikulum</option>
+                                    @foreach($kurikulums as $kurikulum)
+                                        <option value="{{ $kurikulum->value }}" {{ old('kurikulum', $student->kurikulum ?? '') === $kurikulum->value ? 'selected' : '' }}>
+                                            {{ $kurikulum->label }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('kurikulum')
+                                    <div style="font-size:11px;color:#ef4444;margin-top:3px;">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        </div>
+
+                        <div style="display:flex;justify-content:flex-end;margin-top:14px;">
+                            <button type="submit"
+                                    style="display:inline-flex;align-items:center;gap:6px;padding:8px 20px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:inherit;background:#1e2d6b;color:#fff;transition:background .15s;">
+                                <i class="bi bi-check-lg"></i> Simpan Data Sekolah
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
                 {{-- Ubah Password --}}
                 <form method="POST" action="{{ route('siswa.profil.password') }}" style="margin-top:14px;">
                     @csrf

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\enum\KurikulumEnum;
+use App\enum\SchoolClassEnum;
 use App\Models\Student;
 use App\Models\StudiedHistory;
 use App\Models\SubjectCategory;
@@ -23,12 +25,27 @@ class RegisterController extends Controller
     public function showForm()
     {
         $mataPelajaran = SubjectCategory::where('is_active', true)->orderBy('name')->get();
-        $tingkatan = collect(\App\enum\SchoolClassEnum::cases())
-            ->map(fn($tingkatan) => (object)[
+        $tingkatan = collect(SchoolClassEnum::cases())
+            ->map(fn ($tingkatan) => (object) [
                 'val' => $tingkatan->value,
                 'label' => $tingkatan->label(),
             ]);
-        return view('auth.register', compact('mataPelajaran', 'tingkatan'));
+        $kurikulums = collect(KurikulumEnum::cases())
+            ->map(fn ($kurikulum) => (object) [
+                'val' => $kurikulum->value,
+                'label' => $kurikulum->label(),
+            ]);
+        $schoolGrades = collect(range(1, 12))
+            ->map(fn (int $grade) => (object) [
+                'val' => (string) $grade,
+                'label' => 'Kelas ' . $grade,
+            ])
+            ->push((object) [
+                'val' => 'other',
+                'label' => 'Lainnya',
+            ]);
+
+        return view('auth.register', compact('mataPelajaran', 'tingkatan', 'kurikulums', 'schoolGrades'));
     }
 
     public function register(Request $request)
@@ -60,10 +77,18 @@ class RegisterController extends Controller
                 'alamat'             => ['required', 'string', 'max:500'],
                 'lat'  => 'required|numeric|between:-90,90|decimal:0,7',
                 'lng' => 'required|numeric|between:-180,180|decimal:0,7',
+                'school_name'        => ['nullable', 'string', 'max:50'],
+                'school_class'       => ['nullable', 'string', Rule::enum(SchoolClassEnum::class)],
+                'school_grade'       => ['nullable', 'string', Rule::in(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', 'other'])],
+                'kurikulum'          => ['nullable', 'string', Rule::enum(KurikulumEnum::class)],
             ]), array_merge($baseMessages, [
                 'siswa_name.required'        => 'Nama lengkap wajib diisi.',
                 'siswa_tanggal_lhr.required' => 'Tanggal lahir wajib diisi.',
                 'siswa_tanggal_lhr.before'   => 'Tanggal lahir harus sebelum hari ini.',
+                'school_name.max'            => 'Nama sekolah maksimal 50 karakter.',
+                'school_class.enum'          => 'Tingkatan sekolah tidak valid.',
+                'school_grade.in'            => 'Kelas sekolah tidak valid.',
+                'kurikulum.enum'             => 'Kurikulum tidak valid.',
                 'lat.required'               => 'Latitude wajib diisi.',
                 'lng.required'               => 'Longitude wajib diisi.',
                 'lat.between'                => 'Latitude harus antara -90 dan 90.',
@@ -138,6 +163,10 @@ class RegisterController extends Controller
                     'alamat'       => $request->alamat,
                     'latitude_dom' => $request->lat,
                     'langitude_dom' => $request->lng,
+                    'school_name'  => $request->school_name,
+                    'school_class' => $request->school_class,
+                    'school_grade' => $request->school_grade,
+                    'kurikulum'    => $request->kurikulum,
                 ]);
 
                 Auth::login($user);

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['user_id', 'name', 'tempat_lhr', 'tanggal_lhr', 'alamat', 'latitude_dom', 'langitude_dom'])]
+#[Fillable(['user_id', 'name', 'tempat_lhr', 'tanggal_lhr', 'alamat', 'latitude_dom', 'langitude_dom', 'school_name', 'school_class', 'school_grade', 'kurikulum'])]
 #[ObservedBy([StudentObserver::class])]
 class Student extends Model
 {

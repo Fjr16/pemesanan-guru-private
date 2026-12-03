@@ -233,6 +233,73 @@
                     @enderror
                 </div>
             </div>
+
+            <hr style="border-color:#e8eaf0;margin:16px 0;">
+            <p style="font-size:12px;color:#8890a8;font-weight:500;text-transform:uppercase;letter-spacing:.04em;margin-bottom:12px;">Data Sekolah <span style="font-size:10px;text-transform:none;">(opsional)</span></p>
+
+            <div class="mb-3">
+                <label class="tk-form-label" for="school_name">Nama Sekolah</label>
+                <div class="tk-input-group">
+                    <i class="bi bi-building tk-input-icon"></i>
+                    <input type="text" id="school_name" name="school_name"
+                           class="tk-form-control @error('school_name') is-invalid @enderror"
+                           placeholder="Nama sekolah atau institusi"
+                           value="{{ old('school_name') }}">
+                </div>
+                @error('school_name')
+                    <div class="invalid-feedback d-block mt-1" style="font-size:.8rem;">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-6">
+                    <label class="tk-form-label" for="school_class">Tingkatan Sekolah</label>
+                    <select id="school_class" name="school_class"
+                            class="tk-form-control @error('school_class') is-invalid @enderror">
+                        <option value="">Pilih tingkatan</option>
+                        @foreach($tingkatan as $level)
+                            <option value="{{ $level->val }}" {{ old('school_class') === $level->val ? 'selected' : '' }}>
+                                {{ $level->label }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('school_class')
+                        <div class="invalid-feedback d-block mt-1" style="font-size:.8rem;">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="col-6">
+                    <label class="tk-form-label" for="school_grade">Kelas</label>
+                    <select id="school_grade" name="school_grade"
+                            class="tk-form-control @error('school_grade') is-invalid @enderror">
+                        <option value="">Pilih kelas</option>
+                        @foreach($schoolGrades as $grade)
+                            <option value="{{ $grade->val }}" {{ old('school_grade') === $grade->val ? 'selected' : '' }}>
+                                {{ $grade->label }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('school_grade')
+                        <div class="invalid-feedback d-block mt-1" style="font-size:.8rem;">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="tk-form-label" for="kurikulum">Kurikulum</label>
+                <select id="kurikulum" name="kurikulum"
+                        class="tk-form-control @error('kurikulum') is-invalid @enderror">
+                    <option value="">Pilih kurikulum</option>
+                    @foreach($kurikulums as $kurikulum)
+                        <option value="{{ $kurikulum->val }}" {{ old('kurikulum') === $kurikulum->val ? 'selected' : '' }}>
+                            {{ $kurikulum->label }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('kurikulum')
+                    <div class="invalid-feedback d-block mt-1" style="font-size:.8rem;">{{ $message }}</div>
+                @enderror
+            </div>
+
             <div class="mb-3">
                 <label class="tk-form-label" for="alamat">Alamat Domisili <span class="req">*</span></label>
                 <div class="autocomplete-container" id="autocomplete-container"></div>

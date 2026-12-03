@@ -53,6 +53,7 @@ Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->grou
 
     Route::get('/profil',            [App\Http\Controllers\Siswa\ProfileController::class, 'index'])->name('profil');
     Route::put('/profil',            [App\Http\Controllers\Siswa\ProfileController::class, 'update'])->name('profil.update');
+    Route::put('/profil/sekolah',    [App\Http\Controllers\Siswa\ProfileController::class, 'updateSchool'])->name('profil.sekolah.update');
     Route::put('/profil/password',   [App\Http\Controllers\Siswa\ProfileController::class, 'updatePassword'])->name('profil.password');
 
     Route::get('/rating/pending', [RatingController::class, 'getPendingRating'])->name('rating.pending');

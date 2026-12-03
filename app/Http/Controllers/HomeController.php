@@ -6,6 +6,7 @@ use App\enum\SchoolClassEnum;
 use App\Models\Order;
 use App\Models\SubjectCategory;
 use App\Models\Tutor;
+use Illuminate\Support\Facades\Auth;
 
 class HomeController extends Controller
 {
@@ -23,6 +24,9 @@ class HomeController extends Controller
             ]);
 
         $tingkatan = SchoolClassEnum::cases();
+        $user = Auth::user();
+        $student = $user?->role === 'siswa' ? $user->student : null;
+        $tingkatanTerpilih = SchoolClassEnum::tryFrom($student->school_class ?? '')?->value;
 
         $stats = [
             'total_tutor' => Tutor::where('status', 'active')->count(),
@@ -48,6 +52,6 @@ class HomeController extends Controller
                 'mataPelajaran'   => $t->tutorSubjects->map(fn($ts) => (object)['nama' => $ts->subjectCategory->name ?? '-']),
             ]);
 
-        return view('home', compact('mataPelajaran', 'stats', 'tutors', 'tingkatan'));
+        return view('home', compact('mataPelajaran', 'stats', 'tutors', 'tingkatan', 'tingkatanTerpilih'));
     }
 }

@@ -37,7 +37,9 @@
                         class="tk-search-select" aria-label="Pilih tingkatan">
                     <option value="">Semua Tingkatan</option>
                     @foreach($tingkatan as $t)
-                        <option value="{{ $t->value }}">{{ $t->label() }}</option>
+                        <option value="{{ $t->value }}" {{ $tingkatanTerpilih === $t->value ? 'selected' : '' }}>
+                            {{ $t->label() }}
+                        </option>
                     @endforeach
                 </select>
 
@@ -139,7 +141,7 @@
         </div>
 
         {{-- RESULTS CONTAINER --}}
-        <div id="tutorResults" data-auto-load="1">
+        <div id="tutorResults">
             {{-- Initial server-side render (fallback jika JS lambat) --}}
             @if(isset($tutors) && $tutors->count())
                 <div class="row g-4">
@@ -310,8 +312,14 @@ $(document).ready(function () {
     let currentFilters = {};
     let isLoading    = false;
 
-    // ── Initial load via AJAX ───────────────────────────────────
-    loadTutors({});
+    // ── Initial load with the selected profile filter ───────────
+    currentFilters = {
+        mata_pelajaran_id: $('#searchMapel').val(),
+        sort: $('#sortSelect').val(),
+        lokasi_filter: $('#searchLokasi').val(),
+        tingkatan: $('#searchTingkatan').val(),
+    };
+    doSearch(currentFilters, 1, false);
 
     // ── Search form submit ──────────────────────────────────────
     $('#searchForm').off('submit').on('submit', function (e) {

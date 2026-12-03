@@ -3,24 +3,72 @@
 namespace App\Http\Controllers\Siswa;
 
 use App\Http\Controllers\Controller;
+use App\enum\KurikulumEnum;
+use App\enum\SchoolClassEnum;
 use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class ProfileController extends Controller
 {
+    private const SCHOOL_GRADE_VALUES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', 'other'];
+
     public function index()
     {
         $user    = Auth::user();
         $student = $user->student;
+        $schoolClasses = collect(SchoolClassEnum::cases())
+            ->map(fn (SchoolClassEnum $schoolClass) => (object) [
+                'value' => $schoolClass->value,
+                'label' => $schoolClass->label(),
+            ]);
+        $schoolGrades = collect(self::SCHOOL_GRADE_VALUES)
+            ->map(fn (string $grade) => (object) [
+                'value' => $grade,
+                'label' => $grade === 'other' ? 'Lainnya' : 'Kelas ' . $grade,
+            ]);
+        $kurikulums = collect(KurikulumEnum::cases())
+            ->map(fn (KurikulumEnum $kurikulum) => (object) [
+                'value' => $kurikulum->value,
+                'label' => $kurikulum->label(),
+            ]);
 
         return view('pages.siswa.profil', [
-            'user'    => $user,
-            'student' => $student,
+            'user'           => $user,
+            'student'        => $student,
+            'schoolClasses'  => $schoolClasses,
+            'schoolGrades'   => $schoolGrades,
+            'kurikulums'     => $kurikulums,
         ]);
+    }
+
+    public function updateSchool(Request $request)
+    {
+        $validated = $request->validate([
+            'school_name'  => ['nullable', 'string', 'max:50'],
+            'school_class' => ['nullable', 'string', Rule::enum(SchoolClassEnum::class)],
+            'school_grade' => ['nullable', 'string', Rule::in(self::SCHOOL_GRADE_VALUES)],
+            'kurikulum'    => ['nullable', 'string', Rule::enum(KurikulumEnum::class)],
+        ], [
+            'school_name.max'  => 'Nama sekolah maksimal 50 karakter.',
+            'school_class.enum' => 'Tingkatan sekolah tidak valid.',
+            'school_grade.in'  => 'Kelas sekolah tidak valid.',
+            'kurikulum.enum'   => 'Kurikulum tidak valid.',
+        ]);
+
+        $student = Auth::user()->student;
+
+        if (! $student) {
+            return back()->with('error', 'Data siswa tidak ditemukan.');
+        }
+
+        $student->update($validated);
+
+        return back()->with('success', 'Data sekolah berhasil diperbarui.');
     }
 
     public function update(Request $request)

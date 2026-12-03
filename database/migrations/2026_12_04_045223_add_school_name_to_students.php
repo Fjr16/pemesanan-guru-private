@@ -1,0 +1,32 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::table('students', function (Blueprint $table) {
+            $table->string('school_name', 50)->nullable()->after('langitude_dom');
+            $table->string('school_class', 20)->nullable()->after('school_name');
+            $table->string('school_grade', 20)->nullable()->after('school_class');
+            $table->string('kurikulum', 20)->nullable()->after('school_grade');
+
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::table('students', function (Blueprint $table) {
+            //
+        });
+    }
+};
