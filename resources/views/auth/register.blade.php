@@ -746,12 +746,7 @@ $(document).ready(function () {
     let pendidikanIdx = {{ count($oldPendidikan) }};
     let pengalamanIdx = {{ count($oldPengalaman) }};
 
-    const TINGKATAN_OPTIONS = [
-        { val: 'SD',     label: 'SD' },
-        { val: 'SMP',    label: 'SMP' },
-        { val: 'SMA',    label: 'SMA / SMK' },
-        { val: 'Kuliah', label: 'Perguruan Tinggi' },
-    ];
+    const TINGKATAN_OPTIONS = @json($tingkatan);
 
     // ── Inisialisasi: restore per-subject tingkatan dari old() ──
     const oldSubjectTingkatan = @json($oldSubjectTingkatan);

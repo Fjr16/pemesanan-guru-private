@@ -32,6 +32,15 @@
                 {{-- Icon search --}}
                 <i class="bi bi-search text-muted flex-shrink-0" style="font-size:1rem;"></i>
 
+                {{-- Pilih tingkatan --}}
+                <select id="searchTingkatan" name="tingkatan"
+                        class="tk-search-select" aria-label="Pilih tingkatan">
+                    <option value="">Semua Tingkatan</option>
+                    @foreach($tingkatan as $t)
+                        <option value="{{ $t->value }}">{{ $t->label() }}</option>
+                    @endforeach
+                </select>
+
                 {{-- Pilih mata pelajaran --}}
                 <select id="searchMapel" name="mata_pelajaran_id"
                         class="tk-search-select" aria-label="Pilih mata pelajaran">
@@ -312,7 +321,8 @@ $(document).ready(function () {
         currentFilters = {
             mata_pelajaran_id: $('#searchMapel').val(),
             sort: $('#sortSelect').val(),
-            lokasi_filter: $('#searchLokasi').val()
+            lokasi_filter: $('#searchLokasi').val(),
+            tingkatan: $('#searchTingkatan').val(),
         };
 
         const mapelText = $('#searchMapel option:selected').text();
@@ -339,7 +349,7 @@ $(document).ready(function () {
         // Sync select
         $('#searchMapel').val(id);
 
-        currentFilters = { mata_pelajaran_id: id, sort: $('#sortSelect').val(), lokasi_filter: $('#searchLokasi').val() };
+        currentFilters = { mata_pelajaran_id: id, sort: $('#sortSelect').val(), lokasi_filter: $('#searchLokasi').val(), tingkatan: $('#searchTingkatan').val() };
         currentPage = 1;
         updateResultsHeader(nama);
         doSearch(currentFilters, 1, false);

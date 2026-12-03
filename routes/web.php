@@ -49,6 +49,7 @@ Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->grou
     Route::get('/pemesanan/{order}/sukses',  [App\Http\Controllers\Siswa\PembayaranController::class, 'success'])->name('pembayaran.sukses');
 
     Route::get('/rekap-kelas', [App\Http\Controllers\Siswa\DashboardController::class, 'rekapKelas'])->name('rekap-kelas');
+    Route::get('/rekap-kelas/cetak', [App\Http\Controllers\Siswa\DashboardController::class, 'cetakRekapKelas'])->name('rekap-kelas.cetak');
 
     Route::get('/profil',            [App\Http\Controllers\Siswa\ProfileController::class, 'index'])->name('profil');
     Route::put('/profil',            [App\Http\Controllers\Siswa\ProfileController::class, 'update'])->name('profil.update');

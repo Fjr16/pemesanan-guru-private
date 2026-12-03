@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\enum\SchoolClassEnum;
 use App\Models\Order;
 use App\Models\SubjectCategory;
 use App\Models\Tutor;
-use Illuminate\Http\Request;
 
 class HomeController extends Controller
 {
@@ -21,6 +21,8 @@ class HomeController extends Controller
                 'icon'        => $sc->foto,
                 'tutor_count' => $sc->tutor_count,
             ]);
+
+        $tingkatan = SchoolClassEnum::cases();
 
         $stats = [
             'total_tutor' => Tutor::where('status', 'active')->count(),
@@ -46,6 +48,6 @@ class HomeController extends Controller
                 'mataPelajaran'   => $t->tutorSubjects->map(fn($ts) => (object)['nama' => $ts->subjectCategory->name ?? '-']),
             ]);
 
-        return view('home', compact('mataPelajaran', 'stats', 'tutors'));
+        return view('home', compact('mataPelajaran', 'stats', 'tutors', 'tingkatan'));
     }
 }

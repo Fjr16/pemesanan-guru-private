@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class RegisterController extends Controller
@@ -22,7 +23,12 @@ class RegisterController extends Controller
     public function showForm()
     {
         $mataPelajaran = SubjectCategory::where('is_active', true)->orderBy('name')->get();
-        return view('auth.register', compact('mataPelajaran'));
+        $tingkatan = collect(\App\enum\SchoolClassEnum::cases())
+            ->map(fn($tingkatan) => (object)[
+                'val' => $tingkatan->value,
+                'label' => $tingkatan->label(),
+            ]);
+        return view('auth.register', compact('mataPelajaran', 'tingkatan'));
     }
 
     public function register(Request $request)
@@ -77,7 +83,7 @@ class RegisterController extends Controller
                 'desc'                     => ['nullable', 'string', 'max:500'],
                 'subject_tingkatan'        => ['required', 'array', 'min:1'],
                 'subject_tingkatan.*'      => ['required', 'array', 'min:1'],
-                'subject_tingkatan.*.*'    => ['string', 'in:SD,SMP,SMA,Kuliah'],
+                'subject_tingkatan.*.*'    => ['string', Rule::enum(\App\enum\SchoolClassEnum::class)],
                 'riwayat_pendidikan'                 => ['nullable', 'array'],
                 'riwayat_pendidikan.*.sekolah'       => ['required_with:riwayat_pendidikan', 'string', 'max:50'],
                 'riwayat_pendidikan.*.jurusan'       => ['required_with:riwayat_pendidikan', 'string', 'max:50'],

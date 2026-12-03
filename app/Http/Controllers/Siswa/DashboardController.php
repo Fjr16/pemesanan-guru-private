@@ -5,30 +5,69 @@ namespace App\Http\Controllers\Siswa;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderDetail;
+use App\Models\Student;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
     public function rekapKelas(Request $request)
     {
+        $filters = $this->rekapKelasFilters($request);
+
+        if ($filters instanceof RedirectResponse) {
+            return $filters;
+        }
+
         $student = Auth::user()->student;
 
         if (! $student) {
             return view('pages.siswa.rekap-kelas', [
                 'sessions' => collect(),
-                'statusFilter' => 'all',
-                'tutorName' => '',
-                'startDate' => '',
-                'endDate' => '',
+                ...$filters,
             ]);
         }
+
+        $sessions = $this->filteredRekapKelasSessions($student, $filters);
+
+        return view('pages.siswa.rekap-kelas', ['sessions' => $sessions, ...$filters]);
+    }
+
+    public function cetakRekapKelas(Request $request)
+    {
+        $filters = $this->rekapKelasFilters($request);
+
+        if ($filters instanceof RedirectResponse) {
+            return $filters;
+        }
+
+        $student = Auth::user()->student;
+        $sessions = $student
+            ? $this->filteredRekapKelasSessions($student, $filters)
+            : collect();
+
+        return Pdf::loadView('pages.siswa.rekap-kelas-pdf', [
+            'sessions' => $sessions,
+            ...$filters,
+        ])
+            ->setPaper('a4', 'landscape')
+            ->download('jadwal-kelas-' . now()->format('Ymd-His') . '.pdf');
+    }
+
+    private function rekapKelasFilters(Request $request): array|RedirectResponse
+    {
+        $request->validate([
+            'tanggal_mulai' => ['nullable', 'date_format:Y-m-d'],
+            'tanggal_selesai' => ['nullable', 'date_format:Y-m-d'],
+        ]);
 
         $statusFilter = in_array($request->input('status'), ['all', 'menunggu', 'selesai'], true)
             ? $request->input('status')
             : 'all';
-
         $tutorName = trim((string) $request->input('tutor', ''));
         $startDate = $request->input('tanggal_mulai');
         $endDate = $request->input('tanggal_selesai');
@@ -48,6 +87,11 @@ class DashboardController extends Controller
             }
         }
 
+        return compact('statusFilter', 'tutorName', 'startDate', 'endDate');
+    }
+
+    private function filteredRekapKelasSessions(Student $student, array $filters): Collection
+    {
         $query = OrderDetail::query()
             ->whereHas('order', function ($orderQuery) use ($student) {
                 $orderQuery->where('student_id', $student->id)
@@ -71,29 +115,29 @@ class DashboardController extends Controller
             ->orderByDesc('tanggal')
             ->orderByDesc('jam_start');
 
-        if ($statusFilter === 'menunggu') {
+        if ($filters['statusFilter'] === 'menunggu') {
             $query->where('status', 'pending');
         }
 
-        if ($statusFilter === 'selesai') {
+        if ($filters['statusFilter'] === 'selesai') {
             $query->where('status', 'completed');
         }
 
-        if ($tutorName !== '') {
-            $query->whereHas('order.tutor', function ($tutorQuery) use ($tutorName) {
-                $tutorQuery->where('name', 'like', '%' . $tutorName . '%');
+        if ($filters['tutorName'] !== '') {
+            $query->whereHas('order.tutor', function ($tutorQuery) use ($filters) {
+                $tutorQuery->where('name', 'like', '%' . $filters['tutorName'] . '%');
             });
         }
 
-        if ($startDate) {
-            $query->whereDate('tanggal', '>=', $startDate);
+        if ($filters['startDate']) {
+            $query->whereDate('tanggal', '>=', $filters['startDate']);
         }
 
-        if ($endDate) {
-            $query->whereDate('tanggal', '<=', $endDate);
+        if ($filters['endDate']) {
+            $query->whereDate('tanggal', '<=', $filters['endDate']);
         }
 
-        $sessions = $query->get()->map(function ($detail) {
+        return $query->get()->map(function ($detail) {
             $detail->display_status = $detail->status === 'completed' ? 'Selesai' : 'Menunggu';
             $detail->display_kehadiran = $detail->kehadiran === 'hadir' ? ['label' => 'Hadir', 'icon' => 'bi-check-circle-fill', 'class' => 'success'] : ['label' => 'Tidak Hadir', 'icon' => 'bi-x-circle-fill', 'class' => 'danger'];
             $detail->display_time = $detail->jam_start . ' - ' . $detail->jam_end . ' WIB';
@@ -104,14 +148,6 @@ class DashboardController extends Controller
 
             return $detail;
         });
-
-        return view('pages.siswa.rekap-kelas', compact(
-            'sessions',
-            'statusFilter',
-            'tutorName',
-            'startDate',
-            'endDate'
-        ));
     }
 
     public function index()

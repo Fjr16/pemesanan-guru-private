@@ -24,6 +24,11 @@ class TutorSearchController extends Controller
             $query->whereHas('tutorSubjects', fn ($q) => $q->where('subject_category_id', $mapelId));
         }
 
+        if ($request->filled('tingkatan')) {
+            $tingkatan = $request->tingkatan;
+            $query->whereHas('tutorSubjects', fn ($q) => $q->whereRaw('FIND_IN_SET(?, tingkatan) > 0', [$tingkatan]));
+        }
+
         $student = auth()->user()->student ?? null;
         $nearest = $request->input('lokasi_filter') === 'terdekat';
         if ($nearest && $student) {

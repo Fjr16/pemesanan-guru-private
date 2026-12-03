@@ -60,9 +60,16 @@
         <div style="background:#fff;border:1px solid #e8eaf0;border-radius:14px;overflow:hidden;">
             <div style="border-bottom:1px solid #edf0f7;padding:14px 16px;background:#f9fbff;display:flex;align-items:center;justify-content:space-between;gap:12px;">
                 <div style="font-size:13px;font-weight:600;color:#1a1a2e;">Daftar Kelas</div>
-                <span style="font-size:11px;color:#4b5574;background:#eef2ff;border-radius:999px;padding:4px 10px;display:inline-flex;align-items:center;justify-content:center;">
-                    {{ $sessions->count() }} data
-                </span>
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <span style="font-size:11px;color:#4b5574;background:#eef2ff;border-radius:999px;padding:4px 10px;display:inline-flex;align-items:center;justify-content:center;">
+                        {{ $sessions->count() }} data
+                    </span>
+                    <a href="{{ route('siswa.rekap-kelas.cetak', request()->only(['status', 'tutor', 'tanggal_mulai', 'tanggal_selesai'])) }}"
+                       title="Cetak jadwal kelas dalam PDF"
+                       style="background:#1e2d6b;color:#fff;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;">
+                        <i class="bi bi-printer"></i> Cetak Jadwal
+                    </a>
+                </div>
             </div>
 
             <div style="overflow-x:auto;">
