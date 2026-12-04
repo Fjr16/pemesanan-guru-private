@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['user_id', 'name', 'jenis_kelamin', 'tanggal_lhr', 'foto', 'domisili', 'desc', 'job', 'hourly_rate', 'lokasi_mengajar', 'latitude', 'langitude'])]
 #[ObservedBy([TutorObserver::class])]
@@ -45,6 +46,10 @@ class Tutor extends Model
     }
     public function orders(){
         return $this->hasMany(Order::class);
+    }
+    public function tutorRatings(): HasMany
+    {
+        return $this->hasMany(TutorRating::class);
     }
     public function cacheDistances()
     {

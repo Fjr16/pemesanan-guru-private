@@ -58,6 +58,8 @@ Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->grou
 
     Route::get('/rating/pending', [RatingController::class, 'getPendingRating'])->name('rating.pending');
     Route::post('/rating/{rating}', [RatingController::class, 'store'])->name('rating.store');
+    Route::post('/presensi/{orderDetail}/konfirmasi', [App\Http\Controllers\Siswa\PresensiController::class, 'konfirmasi'])
+        ->name('presensi.konfirmasi');
 
 });
 
@@ -101,6 +103,8 @@ Route::middleware(['auth', 'role:tutor'])->prefix('tutor-panel')->name('tutor.')
 
         Route::get('/kelas',                     [App\Http\Controllers\Tutor\TutorManageClassController::class, 'index'])->name('kelas');
         Route::get('/kelas/{order}',             [App\Http\Controllers\Tutor\TutorManageClassController::class, 'show'])->name('kelas.show');
+        Route::post('/kelas/{orderDetail}/presensi/checkin', [App\Http\Controllers\Tutor\PresensiTutorController::class, 'checkin'])->name('kelas.presensi.checkin');
+        Route::post('/kelas/{orderDetail}/presensi/checkout', [App\Http\Controllers\Tutor\PresensiTutorController::class, 'checkout'])->name('kelas.presensi.checkout');
         Route::post('/kelas/{order}/selesai',    [App\Http\Controllers\Tutor\TutorManageClassController::class, 'selesai'])->name('kelas.selesai');
 
     });
@@ -134,6 +138,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     // Transaksi
     Route::get('/transaksi',           [App\Http\Controllers\Admin\TransaksiController::class, 'index'])->name('transaksi');
     Route::get('/transaksi/{order}',   [App\Http\Controllers\Admin\TransaksiController::class, 'show'])->name('transaksi.show');
+
+    Route::get('/presensi', [App\Http\Controllers\Admin\PresensiController::class, 'index'])->name('presensi.index');
+    Route::post('/presensi/{presensi}/putuskan', [App\Http\Controllers\Admin\PresensiController::class, 'putuskan'])->name('presensi.putuskan');
 });
 
 

@@ -110,6 +110,28 @@
                                         </span>
                                     </div>
                                 </div>
+                                @if($detail->presensiTutor)
+                                    <div style="margin:0 0 8px;padding:12px 14px;border-radius:8px;background:#fff;border:1px solid #e8eaf0;">
+                                        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                                            <span style="font-size:13px;font-weight:600;color:#1a1a2e;">Presensi tutor</span>
+                                            <span class="badge text-bg-{{ match($detail->presensiTutor->status) {
+                                                'valid' => 'success',
+                                                'review', 'anomaly' => 'warning',
+                                                'rejected', 'absent' => 'danger',
+                                                default => 'primary',
+                                            } }}">{{ ucfirst($detail->presensiTutor->status) }}</span>
+                                        </div>
+                                        @if($detail->status === 'completed' && $detail->presensiTutor->checkout_at && $detail->presensiTutor->student_confirm === 'pending')
+                                            <form method="POST" action="{{ route('siswa.presensi.konfirmasi', $detail->id) }}" class="mt-2 d-flex flex-wrap gap-2">
+                                                @csrf
+                                                <button class="btn btn-success btn-sm" name="konfirmasi" value="yes" type="submit">Kelas berlangsung</button>
+                                                <button class="btn btn-outline-danger btn-sm" name="konfirmasi" value="no" type="submit">Kelas tidak berlangsung</button>
+                                            </form>
+                                        @elseif($detail->presensiTutor->student_confirm !== 'pending')
+                                            <small class="text-muted d-block mt-2">Konfirmasi siswa: {{ $detail->presensiTutor->student_confirm === 'yes' ? 'kelas berlangsung' : 'kelas tidak berlangsung' }}</small>
+                                        @endif
+                                    </div>
+                                @endif
                             @endforeach
                         </div>
                     @endif

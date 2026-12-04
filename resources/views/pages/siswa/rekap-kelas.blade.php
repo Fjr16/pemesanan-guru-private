@@ -11,7 +11,7 @@
             <div>
                 <h1 style="font-size:20px;font-weight:600;color:#1a1a2e;margin:0 0 4px;">Rekap Kelas</h1>
                 <p style="font-size:13px;color:#8890a8;margin:0;">
-                    Menampilkan jadwal kelas, detail materi, dan evaluasi tutor untuk sesi yang sudah dijalani atau akan datang.
+                    Pantau status pelaksanaan kelas dan konfirmasi presensi tutor setelah laporan sesi dikirim.
                 </p>
             </div>
             <a href="{{ route('siswa.dashboard') }}"
@@ -23,11 +23,11 @@
         <div style="background:#fff;border:1px solid #e8eaf0;border-radius:14px;padding:18px 20px;margin-bottom:18px;">
             <form method="GET" action="{{ route('siswa.rekap-kelas') }}" style="display:grid;grid-template-columns: repeat(5, minmax(0, 1fr));gap:12px;align-items:end;">
                 <div>
-                    <label style="display:block;font-size:12px;font-weight:600;color:#4b5574;margin-bottom:6px;">Status</label>
+                    <label style="display:block;font-size:12px;font-weight:600;color:#4b5574;margin-bottom:6px;">Status Laporan</label>
                     <select name="status" style="width:100%;border:1px solid #dfe5f1;border-radius:10px;padding:9px 12px;background:#fff;color:#1a1a2e;font-size:13px;">
                         <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>Semua</option>
-                        <option value="menunggu" {{ $statusFilter === 'menunggu' ? 'selected' : '' }}>Menunggu</option>
-                        <option value="selesai" {{ $statusFilter === 'selesai' ? 'selected' : '' }}>Selesai</option>
+                        <option value="menunggu" {{ $statusFilter === 'menunggu' ? 'selected' : '' }}>Belum dikirim</option>
+                        <option value="selesai" {{ $statusFilter === 'selesai' ? 'selected' : '' }}>Sudah dikirim</option>
                     </select>
                 </div>
 
@@ -73,7 +73,7 @@
             </div>
 
             <div style="overflow-x:auto;">
-                <table style="width:100%;border-collapse:collapse;min-width:1100px;">
+                <table style="width:100%;border-collapse:collapse;min-width:1280px;">
                     <thead>
                         <tr style="background:#f8f9fc;">
                             <th style="padding:12px 14px;text-align:left;font-size:12px;font-weight:700;color:#4b5574;border-bottom:1px solid #edf0f7;">Tutor</th>
@@ -82,16 +82,14 @@
                             <th style="padding:12px 14px;text-align:left;font-size:12px;font-weight:700;color:#4b5574;border-bottom:1px solid #edf0f7;">Tanggal Kelas</th>
                             <th style="padding:12px 14px;text-align:left;font-size:12px;font-weight:700;color:#4b5574;border-bottom:1px solid #edf0f7;">Waktu</th>
                             <th style="padding:12px 14px;text-align:left;font-size:12px;font-weight:700;color:#4b5574;border-bottom:1px solid #edf0f7;">Kehadiran</th>
-                            <th style="padding:12px 14px;text-align:left;font-size:12px;font-weight:700;color:#4b5574;border-bottom:1px solid #edf0f7;">Status</th>
+                            <th style="padding:12px 14px;text-align:left;font-size:12px;font-weight:700;color:#4b5574;border-bottom:1px solid #edf0f7;">Status Pelaksanaan</th>
+                            <th style="padding:12px 14px;text-align:left;font-size:12px;font-weight:700;color:#4b5574;border-bottom:1px solid #edf0f7;">Konfirmasi Siswa</th>
                             <th style="padding:12px 14px;text-align:left;font-size:12px;font-weight:700;color:#4b5574;border-bottom:1px solid #edf0f7;">Penilaian Tutor</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($sessions as $detail)
                             @php
-                                $statusBg = $detail->status === 'completed' ? '#f0fdf4' : '#fffbeb';
-                                $statusColor = $detail->status === 'completed' ? '#15803d' : '#92400e';
-                                $kehadiran = $detail->kehadiran === 'hadir';
                             @endphp
                             <tr style="border-bottom:1px solid #edf0f7;vertical-align:top;">
                                 <td style="padding:14px;border-bottom:1px solid #edf0f7;">
@@ -123,24 +121,28 @@
                                     </span>
                                 </td>
                                 <td style="padding:14px;border-bottom:1px solid #edf0f7;">
-                                    @if($kehadiran)
-                                        <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#f0fdf4;color:#15803d;font-size:12px;font-weight:600;">
-                                            <i class="bi bi-check-circle-fill"></i> Hadir
-                                        </span>
-                                    @elseif($detail->kehadiran === 'alpha')
-                                        <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#fef2f2;color:#dc2626;font-size:12px;font-weight:600;">
-                                            <i class="bi bi-x-circle-fill"></i> Tidak Hadir
-                                        </span>
-                                    @else
-                                        <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#fef3c7;color:#b45309;font-size:12px;font-weight:600;">
-                                            <i class="bi bi-exclamation-circle-fill"></i> Belum Dikonfirmasi
-                                        </span>
-                                    @endif
+                                    <span class="badge text-bg-{{ $detail->display_kehadiran_class }}">{{ $detail->display_kehadiran }}</span>
                                 </td>
                                 <td style="padding:14px;border-bottom:1px solid #edf0f7;">
-                                    <span style="display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:600;background:{{ $statusBg }};color:{{ $statusColor }};">
+                                    <span class="badge text-bg-{{ $detail->display_status_class }}">
                                         {{ $detail->display_status }}
                                     </span>
+                                </td>
+                                <td style="padding:14px;border-bottom:1px solid #edf0f7;min-width:240px;">
+                                    @if($detail->can_student_confirm)
+                                        <div style="font-size:12px;color:#4b5574;margin-bottom:8px;">Apakah kelas ini benar-benar berlangsung?</div>
+                                        <form method="POST" action="{{ route('siswa.presensi.konfirmasi', $detail->id) }}" style="display:flex;flex-wrap:wrap;gap:6px;">
+                                            @csrf
+                                            <input type="hidden" name="status" value="{{ $statusFilter }}">
+                                            <input type="hidden" name="tutor" value="{{ $tutorName }}">
+                                            <input type="hidden" name="tanggal_mulai" value="{{ $startDate }}">
+                                            <input type="hidden" name="tanggal_selesai" value="{{ $endDate }}">
+                                            <button class="btn btn-success btn-sm" name="konfirmasi" value="yes" type="submit">Ya, berlangsung</button>
+                                            <button class="btn btn-outline-danger btn-sm" name="konfirmasi" value="no" type="submit">Tidak berlangsung</button>
+                                        </form>
+                                    @else
+                                        <span style="font-size:12px;color:#4b5574;">{{ $detail->display_student_confirmation }}</span>
+                                    @endif
                                 </td>
                                 <td style="padding:14px;border-bottom:1px solid #edf0f7;">
                                     <div style="font-size:13px;color:#4b5574;line-height:1.6;max-width:360px;">
@@ -150,7 +152,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" style="padding:32px 20px;text-align:center;">
+                                <td colspan="9" style="padding:32px 20px;text-align:center;">
                                     <div style="display:flex;flex-direction:column;align-items:center;gap:8px;color:#8a93aa;">
                                         <i class="bi bi-calendar-x" style="font-size:28px;opacity:.4;"></i>
                                         <div style="font-size:14px;font-weight:500;">Belum ada data kelas sesuai filter.</div>

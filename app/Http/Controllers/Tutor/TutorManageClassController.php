@@ -5,15 +5,17 @@ namespace App\Http\Controllers\Tutor;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderDetail;
+use App\Models\PresensiTutor;
 use App\Models\ScheduleLock;
+use App\Services\OrderCompletionService;
+use App\Services\PresensiTutorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 
 class TutorManageClassController extends Controller
 {
-   public function index()
+    public function index()
     {
         $tutor = Auth::user()->tutor;
 
@@ -43,74 +45,104 @@ class TutorManageClassController extends Controller
 
         $order = Order::where('tutor_id', $tutor->id)
             ->where('id', $id)
-            ->with(['student.user', 'orderDetails.tutorSchedule'])
+            ->whereHas('payments', fn ($query) => $query->where('status', 'paid'))
+            ->with(['student.user', 'payments', 'orderDetails.tutorSchedule', 'orderDetails.presensiTutor'])
             ->firstOrFail();
 
         return view('pages.tutor.manage-class-show', compact('order'));
     }
 
-    public function selesai(Request $request, $id)
+    public function selesai(
+        Request $request,
+        $id,
+        PresensiTutorService $presensiService,
+        OrderCompletionService $completionService
+    )
     {
-        try {
-            DB::beginTransaction();
-            $tutor = Auth::user()->tutor;
+        $tutor = Auth::user()->tutor;
+        abort_unless($tutor, 404);
 
-            abort_unless($tutor, 404);
+        $data = $request->validate([
+            'tujuan_pembelajaran' => ['required', 'string', 'max:500'],
+            'materi' => ['required', 'string', 'max:255'],
+            'penilaian' => ['required', 'string', 'max:500'],
+            'kehadiran' => ['required', 'in:hadir'],
+        ]);
 
-            $item = OrderDetail::findOrFail($id);
-            $isPast = $item->tanggal . ' ' . $item->jam_end < now()->format('Y-m-d H:i:s');
+        $item = OrderDetail::query()
+            ->whereKey($id)
+            ->whereHas('order', function ($query) use ($tutor) {
+                $query->where('tutor_id', $tutor->id)
+                    ->where('status', 'confirmed')
+                    ->whereHas('payments', fn ($payment) => $payment->where('status', 'paid'));
+            })
+            ->with(['order.student', 'presensiTutor'])
+            ->firstOrFail();
 
-            if (!$isPast) {
-                return back()->with('error', 'Sesi belum selesai.');
+        if (now('Asia/Jakarta')->lt($item->selesai_at)) {
+            return back()->with('error', 'Sesi belum selesai.');
+        }
+
+        if (! $item->presensiTutor?->checkout_at) {
+            return back()->with('error', 'Lakukan check-in dan check-out sebelum mengirim laporan.');
+        }
+
+        if ($item->status === 'completed') {
+            return back()->with('error', 'Laporan untuk sesi ini sudah dikirim.');
+        }
+
+        DB::transaction(function () use ($item, $data, $presensiService, $completionService) {
+            $lockedItem = OrderDetail::query()->lockForUpdate()->findOrFail($item->id);
+            $attendance = PresensiTutor::query()
+                ->where('order_detail_id', $lockedItem->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedItem->status === 'completed') {
+                abort(409, 'Laporan untuk sesi ini sudah dikirim.');
             }
 
-            $validators = Validator::make($request->all(), [
-                'tujuan_pembelajaran' => 'required|string|max:500',
-                'materi' => 'required|string|max:255',
-                'penilaian' => 'required|string|max:500',
-                'kehadiran' => 'required|in:hadir,alpha',
+            if (! $attendance->checkin_at || ! $attendance->checkout_at) {
+                abort(409, 'Data check-in dan check-out tidak lengkap.');
+            }
+
+            $durasiMulai = $attendance->checkin_at->greaterThan($lockedItem->mulai_at)
+                ? $attendance->checkin_at
+                : $lockedItem->mulai_at;
+            $durasiMenit = max(0, intdiv(
+                $attendance->checkout_at->getTimestamp() - $durasiMulai->getTimestamp(),
+                60
+            ));
+            $statusPresensi = $attendance->student_confirm === 'no'
+                ? 'anomaly'
+                : (
+                    $presensiService->durasiMemenuhiSyarat($lockedItem, $durasiMenit)
+                    && is_string($attendance->foto_hash)
+                    && $presensiService->fotoBelumPernahDipakai($attendance->foto_hash, $attendance->id)
+                        ? 'valid'
+                        : 'review'
+                );
+
+            $attendance->update([
+                'durasi_menit' => $durasiMenit,
+                'status' => $statusPresensi,
             ]);
 
-            if ($validators->fails()) {
-                return back()->with('error', $validators->errors()->first());
-            }
-
-            $item->update([
-                'tujuan_pembelajaran' => $request->input('tujuan_pembelajaran'),
-                'materi' => $request->input('materi'),
-                'penilaian' => $request->input('penilaian'),
-                'kehadiran' => $request->input('kehadiran'),
+            $lockedItem->update([
+                'tujuan_pembelajaran' => $data['tujuan_pembelajaran'],
+                'materi' => $data['materi'],
+                'penilaian' => $data['penilaian'],
+                'kehadiran' => $data['kehadiran'],
                 'status' => 'completed',
             ]);
 
-            ScheduleLock::where('order_detail_id', $item->id)
+            ScheduleLock::where('order_detail_id', $lockedItem->id)
                 ->where('status', 'locked')
                 ->update(['status' => 'confirmed', 'expired_at' => null]);
 
-            // Check if all order details are completed
-            $allCompleted = $item->order->orderDetails->every(function ($detail) {
-                return $detail->status === 'completed';
-            });
-            if ($allCompleted) {
-                $item->order->update(['status' => 'complete']);
+            $completionService->completeIfAllSessionsDone($lockedItem->order);
+        });
 
-                // create rating for student if not exists
-                $item->order->student->tutorRatings()->firstOrCreate([
-                    'tutor_id' => $tutor->id,
-                    'order_id' => $item->order->id,
-                ], [
-                    'status' => 'pending',
-                    'expired_at' => now()->addDays(7),
-                    'is_appear' => false,
-                ]);
-            }
-
-
-            DB::commit();
-            return back()->with('success', 'Sesi ditandai selesai.');
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()->with('error', 'Terjadi kesalahan saat menandai sesi selesai.');
-        }
+        return back()->with('success', 'Laporan sesi berhasil dikirim.');
     }
 }

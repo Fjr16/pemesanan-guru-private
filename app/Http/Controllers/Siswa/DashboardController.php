@@ -111,7 +111,7 @@ class DashboardController extends Controller
                             });
                     });
             })
-            ->with(['order.tutor', 'order.payments'])
+            ->with(['order.tutor', 'order.payments', 'presensiTutor'])
             ->orderByDesc('tanggal')
             ->orderByDesc('jam_start');
 
@@ -138,8 +138,55 @@ class DashboardController extends Controller
         }
 
         return $query->get()->map(function ($detail) {
-            $detail->display_status = $detail->status === 'completed' ? 'Selesai' : 'Menunggu';
-            $detail->display_kehadiran = $detail->kehadiran === 'hadir' ? ['label' => 'Hadir', 'icon' => 'bi-check-circle-fill', 'class' => 'success'] : ['label' => 'Tidak Hadir', 'icon' => 'bi-x-circle-fill', 'class' => 'danger'];
+            $presensi = $detail->presensiTutor;
+            $detail->display_status = match ($presensi?->status) {
+                'pending' => 'Menunggu laporan tutor',
+                'valid' => 'Kelas terlaksana',
+                'review' => 'Perlu tinjauan admin',
+                'anomaly' => 'Disanggah siswa',
+                'rejected' => 'Presensi ditolak',
+                'absent' => 'Tutor tidak check-in',
+                default => $detail->status === 'completed' ? 'Selesai (laporan lama)' : 'Menunggu presensi',
+            };
+            $detail->display_status_class = match ($presensi?->status) {
+                'valid' => 'success',
+                'review', 'pending' => 'warning',
+                'anomaly', 'rejected', 'absent' => 'danger',
+                default => $detail->status === 'completed' ? 'success' : 'secondary',
+            };
+            $detail->display_kehadiran = match ($presensi?->status) {
+                'absent' => 'Tidak hadir',
+                'anomaly' => 'Disanggah siswa',
+                'rejected' => 'Presensi tidak sah',
+                default => $presensi?->checkin_at
+                    ? 'Check-in tercatat'
+                    : match ($detail->kehadiran) {
+                        'hadir' => 'Hadir (laporan tutor)',
+                        'alpha' => 'Tidak hadir (laporan tutor)',
+                        default => 'Belum dikonfirmasi',
+                    },
+            };
+            $detail->display_kehadiran_class = match ($presensi?->status) {
+                'valid' => 'success',
+                'review', 'pending' => 'warning',
+                'anomaly', 'rejected', 'absent' => 'danger',
+                default => match ($detail->kehadiran) {
+                    'hadir' => 'success',
+                    'alpha' => 'danger',
+                    default => 'warning',
+                },
+            };
+            $detail->display_student_confirmation = match ($presensi?->student_confirm) {
+                'yes' => 'Siswa mengonfirmasi kelas berlangsung',
+                'no' => 'Siswa menyangkal kelas berlangsung',
+                default => $presensi?->checkout_at && $detail->status === 'completed'
+                    ? 'Menunggu konfirmasi siswa'
+                    : 'Belum dapat dikonfirmasi',
+            };
+            $detail->can_student_confirm = $detail->status === 'completed'
+                && $presensi?->checkout_at
+                && $presensi->student_confirm === 'pending'
+                && ! in_array($presensi->status, ['rejected', 'absent'], true);
             $detail->display_time = $detail->jam_start . ' - ' . $detail->jam_end . ' WIB';
             $detail->display_tutor = $detail->order?->tutor?->name ?? '-';
             $detail->display_materi = $detail->materi ?: 'Belum ditentukan';

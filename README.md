@@ -172,7 +172,8 @@ npm run build
 
 ### 8. Jalankan Aplikasi
 
-Gunakan `composer dev` untuk menjalankan server, queue worker, logs, dan Vite sekaligus:
+Gunakan `composer dev` untuk menjalankan server, queue worker, logs, Vite, dan
+Laravel scheduler (`schedule:work`) sekaligus.
 
 ```bash
 composer dev
@@ -187,6 +188,9 @@ npm run dev
 
 # Terminal 2: Queue Worker (wajib untuk email)
 php artisan queue:listen --tries=1 --timeout=0
+
+# Terminal 3: Scheduler
+php artisan schedule:work
 ```
 
 Buka browser: `http://localhost:8000`
@@ -350,13 +354,26 @@ pending → confirmed (menunggu bayar) → confirmed (sudah dibayar) → complet
 dibuat       tutor terima               siswa bayar              tutor klik Selesai
 ```
 
+## Presensi Tutor
+
+Check-in dan check-out hanya tersedia untuk pesanan terkonfirmasi dan lunas.
+Batas waktu check-in, akurasi GPS, radius kelas, dan durasi minimum dapat diatur
+di `config/presensi.php`. Foto bukti disimpan pada disk `public`; jalankan
+`php artisan storage:link` agar foto dapat ditampilkan.
+
+Scheduler Laravel menandai sesi berbayar yang telah lewat tanpa check-in sebagai
+`absent`. Jalankan `php artisan schedule:work` saat pengembangan atau jadwalkan
+`php artisan schedule:run` setiap menit di server. Laporan yang memenuhi syarat
+menjadi `valid`, laporan yang memerlukan pemeriksaan menjadi `review`, sanggahan
+siswa menjadi `anomaly`, dan admin dapat mengesahkan atau menolak hasil tinjauan.
+
 ## Role Pengguna
 
 | Role | Akses |
 |------|-------|
-| Siswa | Booking tutor, bayar sesi, lihat riwayat |
-| Tutor | Kelola jadwal, konfirmasi pesanan, tandai selesai |
-| Admin | Verifikasi tutor, kelola mata pelajaran, lihat transaksi |
+| Siswa | Booking tutor, bayar sesi, konfirmasi presensi, lihat riwayat |
+| Tutor | Kelola jadwal, konfirmasi pesanan, presensi, kirim laporan sesi |
+| Admin | Verifikasi tutor, kelola mata pelajaran, tinjau presensi, lihat transaksi |
 
 ## Struktur Project
 

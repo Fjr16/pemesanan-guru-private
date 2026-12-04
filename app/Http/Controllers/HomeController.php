@@ -36,17 +36,27 @@ class HomeController extends Controller
 
         $tutors = Tutor::where('status', 'active')
             ->with(['user', 'tutorSubjects.subjectCategory'])
-            ->withCount('orders')
-            ->orderByDesc('orders_count')
+            ->withCount(['orders as session_count' => fn ($query) => $query->where('status', 'complete')])
+            ->withAvg([
+                'tutorRatings as avg_rating' => fn ($query) => $query
+                    ->where('status', 'rated')
+                    ->whereBetween('score', [1, 5]),
+            ], 'score')
+            ->withCount([
+                'tutorRatings as review_count' => fn ($query) => $query
+                    ->where('status', 'rated')
+                    ->whereBetween('score', [1, 5]),
+            ])
+            ->orderByDesc('session_count')
             ->limit(6)
             ->get()
             ->map(fn($t) => (object)[
                 'id'              => $t->id,
                 'user'            => (object)['name' => $t->user->username ?? $t->name],
                 'hourly_rate'     => $t->hourly_rate,
-                'avg_rating'      => 0,
-                'review_count'    => 0,
-                'session_count'   => $t->orders_count,
+                'avg_rating'      => (float) ($t->avg_rating ?? 0),
+                'review_count'    => (int) $t->review_count,
+                'session_count'   => (int) $t->session_count,
                 'experience_years'=> 0,
                 'bio'             => $t->desc ?? 'Tutor berpengalaman siap membantu belajarmu.',
                 'mataPelajaran'   => $t->tutorSubjects->map(fn($ts) => (object)['nama' => $ts->subjectCategory->name ?? '-']),

@@ -26,6 +26,7 @@
         <div style="background:#fff;border:1px solid #e8eaf0;border-radius:12px;padding:20px 22px;margin-bottom:14px;">
             <div style="display:flex;flex-direction:column;gap:12px;">
                 @forelse($order->orderDetails->sortBy('jam_start') as $detail)
+                    @include('components.tutor-presensi', ['detail' => $detail, 'order' => $order])
                     <form method="POST" action="{{ route('tutor.kelas.selesai', $detail->id) }}" class="tk-session-card">
                         @csrf
                         <div class="tk-session-header">
@@ -60,23 +61,13 @@
 
                                 <div class="tk-form-group">
                                     <label class="tk-form-label">Kehadiran</label>
-                                    <div class="tk-switch-group">
-                                        <label class="tk-switch-option">
-                                            <input type="radio" name="kehadiran" id="kehadiran_{{ $detail->id }}" value="hadir" {{ old('kehadiran_' . $detail->id, $detail->kehadiran) === 'hadir' ? 'checked' : '' }}>
-                                            <span class="tk-switch-indicator"></span>
-                                            <span class="tk-switch-text">Hadir</span>
-                                        </label>
-                                        <label class="tk-switch-option">
-                                            <input type="radio" name="kehadiran" id="kehadiran_{{ $detail->id }}" value="alpha" {{ old('kehadiran_' . $detail->id, $detail->kehadiran) === 'alpha' ? 'checked' : '' }} >
-                                            <span class="tk-switch-indicator"></span>
-                                            <span class="tk-switch-text">Alpha</span>
-                                        </label>
-                                    </div>
+                                    <input type="hidden" name="kehadiran" value="hadir">
+                                    <div class="tk-form-hint">Kehadiran ditetapkan berdasarkan presensi check-in dan check-out.</div>
                                 </div>
 
-                                <button type="submit" class="tk-submit-btn" {{ $detail->status === 'completed' ? 'disabled' : '' }}>
+                                <button type="submit" class="tk-submit-btn" {{ $detail->status === 'completed' || ! $detail->presensiTutor?->checkout_at ? 'disabled' : '' }}>
                                     <i class="bi bi-check-circle"></i>
-                                    {{ $detail->status === 'completed' ? 'Sesi Selesai' : 'Tandai Selesai' }}
+                                    {{ $detail->status === 'completed' ? 'Sesi Selesai' : (! $detail->presensiTutor?->checkout_at ? 'Selesaikan presensi terlebih dahulu' : 'Kirim laporan sesi') }}
                                 </button>
                             </div>
                         </div>

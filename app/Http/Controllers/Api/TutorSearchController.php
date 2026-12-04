@@ -17,7 +17,17 @@ class TutorSearchController extends Controller
     {
         $query = Tutor::where('status', 'active')
             ->with(['user', 'tutorSubjects.subjectCategory'])
-            ->withCount('orders as session_count');
+            ->withCount(['orders as session_count' => fn ($orders) => $orders->where('status', 'complete')])
+            ->withAvg([
+                'tutorRatings as avg_rating' => fn ($ratings) => $ratings
+                    ->where('status', 'rated')
+                    ->whereBetween('score', [1, 5]),
+            ], 'score')
+            ->withCount([
+                'tutorRatings as rating_count' => fn ($ratings) => $ratings
+                    ->where('status', 'rated')
+                    ->whereBetween('score', [1, 5]),
+            ]);
 
         if ($request->filled('mata_pelajaran_id')) {
             $mapelId = (int) $request->mata_pelajaran_id;
@@ -46,7 +56,7 @@ class TutorSearchController extends Controller
 
         switch ($request->input('sort')) {
             case 'rating':
-                $query->orderByDesc('session_count');
+                $query->orderByDesc('avg_rating')->orderByDesc('rating_count');
                 break;
             case 'price_asc':
                 $query->orderBy('hourly_rate');
@@ -54,7 +64,8 @@ class TutorSearchController extends Controller
             case 'price_desc':
                 $query->orderByDesc('hourly_rate');
                 break;
-            case 'populer' : 
+            case 'popular':
+            case 'populer':
                 $query->orderByDesc('session_count');
                 break;
             default:
@@ -74,8 +85,8 @@ class TutorSearchController extends Controller
                 'name' => $t->name,
                 'bio' => $t->desc ?? 'Tutor berpengalaman siap membantu belajarmu.',
                 'hourly_rate' => (float) $t->hourly_rate,
-                'rating' => 0,
-                'rating_count' => 0,
+                'rating' => (float) ($t->avg_rating ?? 0),
+                'rating_count' => (int) $t->rating_count,
                 'session_count' => $t->session_count,
                 'subjects' => $t->tutorSubjects->map(fn ($ts) => $ts->subjectCategory->name ?? '-')->toArray(),
             ];

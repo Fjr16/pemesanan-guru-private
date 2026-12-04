@@ -52,7 +52,7 @@ class PemesananController extends Controller
 
         $order = Order::where('student_id', $student->id)
             ->where('id', $id)
-            ->with(['tutor', 'orderDetails.tutorSchedule'])
+            ->with(['tutor', 'orderDetails.tutorSchedule', 'orderDetails.presensiTutor'])
             ->firstOrFail();
 
         return view('pages.siswa.pemesanan-detail', compact('order'));

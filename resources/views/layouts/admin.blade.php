@@ -432,6 +432,9 @@
         <a href="{{ route('admin.transaksi') }}" class="tk-nav-link {{ request()->routeIs('admin.transaksi*') ? 'active' : '' }}">
             <i class="bi bi-receipt"></i> Transaksi
         </a>
+        <a href="{{ route('admin.presensi.index') }}" class="tk-nav-link {{ request()->routeIs('admin.presensi*') ? 'active' : '' }}">
+            <i class="bi bi-clipboard-check"></i> Tinjau Presensi
+        </a>
 
         <div class="tk-sidebar-footer">
             <form method="POST" action="{{ route('logout') }}">

@@ -246,7 +246,11 @@ function renderTutorCards(tutors) {
     let html = '<div class="row g-4">';
     tutors.forEach(function (t) {
         const initials = t.name.split(' ').slice(0,2).map(w => w[0].toUpperCase()).join('');
-        const stars    = renderStars(t.rating || 0);
+        const rating   = Number(t.rating) || 0;
+        const stars    = renderStars(rating);
+        const ratingLabel = t.rating_count
+            ? `${rating.toFixed(1)} · ${t.rating_count} ulasan`
+            : 'Belum ada rating';
         const subjects = (t.subjects || []).map(s =>
             `<span class="tk-badge-subject">${s}</span>`
         ).join('');
@@ -275,7 +279,7 @@ function renderTutorCards(tutors) {
                     <div class="flex-1 min-w-0">
                         <div class="tk-tutor-name">${t.name}</div>
                         <div class="tk-stars">${stars}
-                            <span class="text-muted ms-1" style="font-size:.75rem;">${t.rating_count || 0} ulasan</span>
+                            <span class="text-muted ms-1" style="font-size:.75rem;">${ratingLabel}</span>
                         </div>
                     </div>
                 </div>
